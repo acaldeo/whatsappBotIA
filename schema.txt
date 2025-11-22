@@ -1,0 +1,122 @@
+CREATE TABLE companies (
+	id INTEGER NOT NULL, 
+	name VARCHAR NOT NULL, 
+	whatsapp_number VARCHAR, 
+	api_key VARCHAR, 
+	require_deposit BOOLEAN, 
+	deposit_percentage FLOAT, 
+	created_at DATETIME, 
+	PRIMARY KEY (id), 
+	UNIQUE (whatsapp_number), 
+	UNIQUE (api_key)
+);
+CREATE INDEX ix_companies_id ON companies (id);
+CREATE TABLE users (
+	id INTEGER NOT NULL, 
+	company_id INTEGER, 
+	name VARCHAR NOT NULL, 
+	email VARCHAR, 
+	password_hash VARCHAR, 
+	role VARCHAR, 
+	created_at DATETIME, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id), 
+	UNIQUE (email)
+);
+CREATE INDEX ix_users_id ON users (id);
+CREATE TABLE products (
+	id INTEGER NOT NULL, 
+	company_id INTEGER, 
+	name VARCHAR NOT NULL, 
+	price FLOAT NOT NULL, 
+	stock INTEGER NOT NULL, 
+	is_available BOOLEAN, 
+	created_at DATETIME, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id)
+);
+CREATE INDEX ix_products_id ON products (id);
+CREATE TABLE customers (
+	id INTEGER NOT NULL, 
+	company_id INTEGER, 
+	name VARCHAR, 
+	phone_number VARCHAR, 
+	last_message TEXT, 
+	created_at DATETIME, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id)
+);
+CREATE INDEX ix_customers_id ON customers (id);
+CREATE TABLE orders (
+	id INTEGER NOT NULL, 
+	company_id INTEGER, 
+	customer_id INTEGER, 
+	total FLOAT, 
+	status VARCHAR, 
+	deposit_required FLOAT, 
+	deposit_percentage FLOAT, 
+	deposit_paid BOOLEAN, 
+	deposit_payment_date DATETIME, 
+	deposit_payment_method VARCHAR, 
+	raw_message TEXT, 
+	structured TEXT, 
+	created_at DATETIME, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id), 
+	FOREIGN KEY(customer_id) REFERENCES customers (id)
+);
+CREATE INDEX ix_orders_id ON orders (id);
+CREATE TABLE chat_messages (
+	id INTEGER NOT NULL, 
+	company_id INTEGER, 
+	customer_id INTEGER, 
+	sender VARCHAR, 
+	message TEXT, 
+	timestamp DATETIME, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id), 
+	FOREIGN KEY(customer_id) REFERENCES customers (id)
+);
+CREATE INDEX ix_chat_messages_id ON chat_messages (id);
+CREATE TABLE order_items (
+	id INTEGER NOT NULL, 
+	order_id INTEGER, 
+	product_id INTEGER, 
+	quantity INTEGER, 
+	price FLOAT, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(order_id) REFERENCES orders (id), 
+	FOREIGN KEY(product_id) REFERENCES products (id) ON DELETE SET NULL
+);
+CREATE INDEX ix_order_items_id ON order_items (id);
+CREATE TABLE reminder_logs (
+	id INTEGER NOT NULL, 
+	order_id INTEGER, 
+	company_id INTEGER, 
+	customer_name VARCHAR, 
+	message TEXT, 
+	sent_at DATETIME, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(order_id) REFERENCES orders (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id)
+);
+CREATE INDEX ix_reminder_logs_id ON reminder_logs (id);
+CREATE TABLE alembic_version (
+	version_num VARCHAR(32) NOT NULL, 
+	CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+);
+CREATE TABLE orders_new (
+        id INTEGER NOT NULL,
+        company_id INTEGER,
+        customer_id INTEGER,
+        total FLOAT,
+        status VARCHAR,
+        deposit_amount FLOAT NOT NULL DEFAULT 0.0,
+        deposit_status VARCHAR DEFAULT 'not_required',
+        raw_message TEXT,
+        structured TEXT,
+        created_at DATETIME,
+        PRIMARY KEY (id),
+        FOREIGN KEY(company_id) REFERENCES companies (id),
+        FOREIGN KEY(customer_id) REFERENCES customers (id)
+    );

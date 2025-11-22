@@ -1,0 +1,10 @@
+# requirements.txt - Dependencias del proyecto
+# Estas son las librerías necesarias para ejecutar el bot de WhatsApp
+
+fastapi==0.104.1  # Framework web para APIs REST rápidas
+uvicorn[standard]==0.24.0  # Servidor ASGI para FastAPI con soporte para websockets
+sqlalchemy==2.0.36  # ORM para interactuar con la base de datos
+pydantic==2.9.0  # Validación de datos y serialización
+pyjwt==2.8.0  # Librería para manejo de tokens JWT
+passlib[bcrypt]==1.7.4  # Librería para hashing de contraseñas
+requests==2.31.0  # Librería para hacer peticiones HTTP
