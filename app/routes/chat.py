@@ -8,7 +8,7 @@ from datetime import datetime
 from ..database import get_db
 from .. import crud, schemas, models
 from ..utils.whatsapp_client import WhatsAppClient
-from ..utils.whatsapp_sender import send_whatsapp_message
+from ..utils.whatsapp_service import send_whatsapp_message
 import re
 
 # Diccionario de respuestas automáticas predefinidas
@@ -62,13 +62,12 @@ def receive_message(message: dict, db: Session = Depends(get_db)):
     """
     Endpoint principal para recibir mensajes de WhatsApp y procesar pedidos.
 
-    Recibe un payload JSON con:
-    - api_key: Clave API de la empresa
-    - from: Número de teléfono del cliente
-    - message: Texto del mensaje con el pedido
+    Soporta dos formatos:
+    1. Formato personalizado: {"api_key": "...", "from": "...", "message": "..."}
+    2. Formato UltraMsg: {"from": "...", "body": "..."} (api_key hardcodeada)
 
     Proceso:
-    1. Validar API key y encontrar empresa
+    1. Validar y extraer datos
     2. Buscar o crear cliente
     3. Parsear mensaje para productos
     4. Crear pedido y items
@@ -77,14 +76,31 @@ def receive_message(message: dict, db: Session = Depends(get_db)):
 
     Retorna JSON con el resultado del procesamiento.
     """
-    # Extraer detalles del mensaje recibido
-    api_key = message.get("api_key")
-    phone_number = message.get("from")
-    text = message.get("message")
+    print(f"Received webhook payload: {message}")
+    # Verificar formato UltraMsg o personalizado
+    if "data" in message and "event_type" in message:
+        # Formato UltraMsg con data
+        data = message["data"]
+        api_key = "test_api_key"  # Hardcodeado para la instancia
+        phone_number = data.get("from").split("@")[0] if "@" in data.get("from", "") else data.get("from")
+        text = data.get("body")
+        # Solo procesar mensajes entrantes (no fromMe)
+        if data.get("fromMe", False):
+            return {"message": "Ignored outgoing message"}
+    elif "body" in message and "from" in message:
+        # Formato UltraMsg simple
+        api_key = "test_api_key"  # Hardcodeado para la instancia
+        phone_number = message.get("from").split("@")[0] if "@" in message.get("from", "") else message.get("from")
+        text = message.get("body")
+    else:
+        # Formato personalizado
+        api_key = message.get("api_key")
+        phone_number = message.get("from")
+        text = message.get("message")
 
     # Validar que todos los campos requeridos estén presentes
     if not api_key or not phone_number or not text:
-        raise HTTPException(status_code=400, detail="Invalid message: missing api_key, from, or message")
+        raise HTTPException(status_code=400, detail="Invalid message: missing api_key, from, or message/body")
 
     # Identificar la empresa usando la API key
     company = crud.get_company_by_api_key(db, api_key)
@@ -99,7 +115,7 @@ def receive_message(message: dict, db: Session = Depends(get_db)):
     customer = crud.get_customer_by_phone(db, company_id=company.id, phone_number=phone_number)
     if not customer:
         # Si no existe, crear cliente con nombre igual al número de teléfono
-        customer = crud.create_customer(db, schemas.CustomerCreate(company_id=company.id, phone_number=phone_number, name=phone_number))
+        customer = crud.create_customer(db, schemas.CustomerCreate(phone_number=phone_number, name=phone_number), company_id=company.id)
 
     # Actualizar el último mensaje del cliente
     crud.update_customer(
@@ -173,10 +189,10 @@ def receive_message(message: dict, db: Session = Depends(get_db)):
         total = 0
         order_items = []
         for product_name, quantity in products.items():
-            # Buscar el producto por nombre en la empresa (case-insensitive)
+            # Buscar el producto por nombre en la empresa (case-insensitive, substring match)
             product = db.query(models.Product).filter(
                 models.Product.company_id == company.id,
-                models.Product.name.ilike(product_name)
+                models.Product.name.ilike(f"%{product_name}%")
             ).first()
             if product:
                 # Calcular precio y agregar al total
