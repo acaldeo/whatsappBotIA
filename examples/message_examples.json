@@ -1,0 +1,48 @@
+{
+  "unified_messages": {
+    "whatsapp_order": {
+      "sender_id": "5493329614782",
+      "channel": "whatsapp",
+      "message": "2 pizza napolitana 1 gaseosa",
+      "timestamp": "2024-01-15T10:30:00Z",
+      "raw_payload": {
+        "from": "5493329614782@c.us",
+        "body": "2 pizza napolitana 1 gaseosa",
+        "api_key": "test_api_key"
+      }
+    },
+    "telegram_greeting": {
+      "sender_id": "123456789",
+      "channel": "telegram",
+      "message": "hola",
+      "timestamp": "2024-01-15T10:31:00Z",
+      "raw_payload": {
+        "message": {
+          "from": {"id": 123456789},
+          "text": "hola"
+        }
+      }
+    }
+  },
+  "postman_tests": {
+    "whatsapp_order_test": {
+      "method": "POST",
+      "url": "http://localhost:8000/adapters/whatsapp/webhook",
+      "body": {
+        "from": "5493329614782",
+        "body": "2 pizza napolitana 1 gaseosa",
+        "api_key": "test_api_key"
+      }
+    },
+    "telegram_greeting_test": {
+      "method": "POST", 
+      "url": "http://localhost:8000/adapters/telegram/webhook",
+      "body": {
+        "message": {
+          "from": {"id": 123456789},
+          "text": "hola"
+        }
+      }
+    }
+  }
+}

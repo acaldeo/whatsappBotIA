@@ -1,0 +1,1 @@
+# core/__init__.py - Core de la aplicación multicanal
